@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Durability Viewer
+## Notes: A container-based draggable durability viewer with auto-learning repair navigation, overhead vendor markers, world map anvils and auto repair.
+## Author: You
+## Version: 5.1
+## SavedVariables: DurabilityViewerDB
+
+Core.lua
+MapPins.xml

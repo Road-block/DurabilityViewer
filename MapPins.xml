@@ -1,0 +1,12 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- World map anvil pin. Behaviour lives in DurabilityViewerMapPinMixin (Core.lua). -->
+    <Frame name="DurabilityViewerMapPinTemplate" mixin="DurabilityViewerMapPinMixin" enableMouse="true" virtual="true">
+        <Size x="18" y="18"/>
+        <Scripts>
+            <OnLoad method="OnLoad"/>
+            <OnEnter method="OnMouseEnter"/>
+            <OnLeave method="OnMouseLeave"/>
+            <OnMouseUp method="OnMouseUp"/>
+        </Scripts>
+    </Frame>
+</Ui>
