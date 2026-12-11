@@ -62,6 +62,13 @@ local function Print(msg)
     print("|cFF00FF00[DurabilityViewer]|r " .. msg)
 end
 
+local function IsSecret(value)
+    if not (issecretvalue or canaccessvalue) then return false end -- not a secret aware client
+    if issecretvalue then return issecretvalue(value) end
+    if canaccessvalue then return not canaccessvalue(value) end
+    return true -- bias towards safety
+end
+
 local function GetCVarSafe(name)
     if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(name) end
     if GetCVar then return GetCVar(name) end
@@ -291,8 +298,13 @@ local function UpdateNameplateMarker(unit)
     if not plate then return end
 
     local navigating = targetName ~= nil
-    local isVendor = navigating and UnitName(unit) == targetName
-    local friendly = not UnitCanAttack("player", unit)
+    if IsSecret(unit) then return end
+    local unitName = UnitName(unit)
+    if IsSecret(unitName) then return end
+    local isVendor = navigating and unitName == targetName
+    local canAttack = UnitCanAttack("player", unit)
+    if IsSecret(canAttack) then return end
+    local friendly = not canAttack
 
     -- Hide the Blizzard plate (health bar/name) if it's only there because of us
     local hideBar = navigating and friendly and WeForcedPlateFor(unit)
@@ -356,9 +368,10 @@ local mapProvider
 
 -- Global because the XML template references it by name. Base pin methods
 -- from MapCanvasPinMixin are copied in by InitializeMapPins.
-DurabilityViewerMapPinMixin = {}
+DurabilityViewerMapPinMixin = CreateFromMixins(MapCanvasPinMixin)
 
 function DurabilityViewerMapPinMixin:OnLoad()
+    MapCanvasPinMixin.OnLoad(self)
     self:SetSize(MAP_PIN_SIZE, MAP_PIN_SIZE)
     self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
     -- Stay about the same size on screen as you zoom in
@@ -397,10 +410,12 @@ function DurabilityViewerMapPinMixin:OnMouseEnter()
 end
 
 function DurabilityViewerMapPinMixin:OnMouseLeave()
-    GameTooltip:Hide()
+    if GameTooltip:IsOwned(self) then
+        GameTooltip_Hide()
+    end
 end
 
-function DurabilityViewerMapPinMixin:OnMouseUp(button)
+function DurabilityViewerMapPinMixin:OnMouseClickAction(button)
     if button == "RightButton" then
         if self.vendor == targetVendor then StopNavigation("Navigation stopped.") end
     elseif button == "LeftButton" then
@@ -636,6 +651,7 @@ local function GetLowestDurabilityPercent()
 end
 
 local function FormatMoney(copper)
+    if C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString then return C_CurrencyInfo.GetCoinTextureString(copper) end
     if GetCoinTextureString then return GetCoinTextureString(copper) end
     return string.format("%dg %ds %dc", math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
@@ -1158,7 +1174,9 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1)
     elseif event == "MERCHANT_SHOW" then
         LearnVendorIfCanRepair()
         TryAutoRepair()
-        if targetName and UnitName("npc") == targetName then
+        local npcName = UnitName("npc")
+        if IsSecret(npcName) then return end
+        if targetName and npcName == targetName then
             StopNavigation("Arrived at " .. targetName .. ".")
         end
     elseif event == "PLAYER_REGEN_DISABLED" then

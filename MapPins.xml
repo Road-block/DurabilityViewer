@@ -4,9 +4,6 @@
         <Size x="18" y="18"/>
         <Scripts>
             <OnLoad method="OnLoad"/>
-            <OnEnter method="OnMouseEnter"/>
-            <OnLeave method="OnMouseLeave"/>
-            <OnMouseUp method="OnMouseUp"/>
         </Scripts>
     </Frame>
 </Ui>
